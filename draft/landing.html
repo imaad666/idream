@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>iDream</title>
+    <title>iDream — Cutout Reveal</title>
     <link rel="icon" type="image/png" href="logo-clean.png">
     <style>
         @font-face {
@@ -17,485 +17,235 @@
             src: url('../Blue Screen Personal Use.ttf') format('truetype');
         }
 
-        :root {
-            --sky-top: #7eb6d9;
-            --sky-mid: #b7d4ea;
-            --sky-bot: #e8d5b8;
-            --ink: #0c0c0c;
-            --ivory: #f7f2ea;
-            --crimson: #7a1c24;
-        }
-
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
-        html, body {
-            height: 100%;
-            overflow: hidden;
-            font-family: 'Blue Screen', system-ui, sans-serif;
-            background: var(--sky-mid);
-            color: var(--ink);
-            cursor: default;
-            user-select: none;
+        html {
+            background: #f2ece2;
+        }
+
+        body {
+            font-family: 'Blue Screen', monospace;
+            color: #080808;
+            overflow-x: hidden;
         }
 
         .draft {
             position: fixed;
-            bottom: 12px;
-            left: 12px;
-            z-index: 50;
-            font-size: 10px;
-            letter-spacing: 0.18em;
-            opacity: 0.35;
+            top: 1rem;
+            right: 1rem;
+            z-index: 20;
+            font-size: 0.55rem;
+            letter-spacing: 0.2em;
+            opacity: 0.4;
             pointer-events: none;
         }
 
-        /* ——— WORLD ——— */
-        .world {
-            position: fixed;
-            inset: 0;
-            overflow: hidden;
-            background:
-                linear-gradient(180deg,
-                    var(--sky-top) 0%,
-                    var(--sky-mid) 45%,
-                    #d9e6f0 70%,
-                    var(--sky-bot) 100%);
+        /* scroll length drives the morph */
+        .scroll-track {
+            height: 300vh;
         }
 
-        .cloud {
-            position: absolute;
-            border-radius: 50%;
-            background: radial-gradient(circle at 35% 35%,
-                rgba(255, 255, 255, 0.95) 0%,
-                rgba(255, 255, 255, 0.55) 40%,
-                rgba(255, 255, 255, 0) 72%);
-            filter: blur(2px);
-            will-change: transform;
-            pointer-events: none;
-        }
-
-        .cloud.soft {
-            filter: blur(18px);
-            opacity: 0.7;
-        }
-
-        .cloud.far {
-            opacity: 0.45;
-            filter: blur(28px);
-        }
-
-        /* ——— FLOATING STAGE ——— */
         .stage {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            height: 100dvh;
+            overflow: hidden;
+            background: #f2ece2;
+        }
+
+        /* what you see THROUGH / AS the expanding silhouette */
+        .reveal {
             position: absolute;
             inset: 0;
-            transform-style: preserve-3d;
-            will-change: transform;
+            background:
+                radial-gradient(ellipse 70% 55% at 30% 35%, #7a1c24 0%, transparent 55%),
+                radial-gradient(ellipse 60% 50% at 75% 65%, #5a7d94 0%, transparent 50%),
+                radial-gradient(ellipse 100% 100% at 50% 50%, #1a1210 0%, #080808 70%);
+            -webkit-mask-image: url('logo-silhouette.png');
+            mask-image: url('logo-silhouette.png');
+            -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+            -webkit-mask-position: center center;
+            mask-position: center center;
+            -webkit-mask-size: var(--cut, 42vmin);
+            mask-size: var(--cut, 42vmin);
+            will-change: -webkit-mask-size, mask-size;
         }
 
-        .float {
+        .reveal::after {
+            content: '';
             position: absolute;
-            will-change: transform;
-            transform: translate3d(-50%, -50%, 0);
+            inset: 0;
+            background-image:
+                repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(242, 236, 226, 0.035) 3px, rgba(242, 236, 226, 0.035) 4px);
+            opacity: 0.8;
         }
 
-        .float img {
-            display: block;
+        /* embroidered logo sits in the cutout at the start, fades as it opens */
+        .logo-in-cutout {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: min(38vmin, 280px);
+            transform: translate(-50%, -50%);
+            z-index: 2;
+            pointer-events: none;
+            filter: drop-shadow(0 20px 40px rgba(0, 0, 0, 0.35));
+            will-change: opacity, transform;
+        }
+
+        .logo-in-cutout img {
             width: 100%;
             height: auto;
-            pointer-events: none;
-            -webkit-user-drag: none;
+            display: block;
         }
 
-        /* hero logo — the "wand" */
-        .hero-logo {
-            width: clamp(180px, 28vw, 340px);
-            left: 50%;
-            top: 48%;
-            z-index: 20;
-            filter: drop-shadow(0 30px 50px rgba(20, 30, 50, 0.28));
-        }
-
-        .hero-logo img {
-            animation: bob 5.5s ease-in-out infinite;
-        }
-
-        /* embroidered logo cutouts */
-        .cutout-a {
-            width: clamp(90px, 14vw, 160px);
-            left: 18%;
-            top: 58%;
-            z-index: 15;
-            filter: drop-shadow(0 18px 28px rgba(20, 30, 50, 0.22));
-        }
-
-        .cutout-b {
-            width: clamp(70px, 11vw, 120px);
-            left: 78%;
-            top: 36%;
-            z-index: 12;
-            filter: drop-shadow(0 14px 22px rgba(20, 30, 50, 0.2));
-        }
-
-        .cutout-c {
-            width: clamp(56px, 8vw, 90px);
-            left: 72%;
-            top: 72%;
-            z-index: 18;
-            filter: drop-shadow(0 12px 18px rgba(20, 30, 50, 0.18));
-        }
-
-        /* silhouette / ivory cutouts — flat "sticker" pieces */
-        .sil-a {
-            width: clamp(110px, 16vw, 190px);
-            left: 22%;
-            top: 28%;
-            z-index: 8;
-            opacity: 0.92;
-            filter: drop-shadow(0 10px 20px rgba(20, 30, 50, 0.12));
-        }
-
-        .sil-b {
-            width: clamp(80px, 12vw, 140px);
-            left: 85%;
-            top: 62%;
-            z-index: 9;
-            opacity: 0.85;
-            filter: drop-shadow(0 10px 18px rgba(20, 30, 50, 0.12));
-        }
-
-        .sil-c {
-            width: clamp(48px, 7vw, 72px);
-            left: 12%;
-            top: 78%;
-            z-index: 7;
-            opacity: 0.7;
-        }
-
-        .sil-d {
-            width: clamp(40px, 6vw, 64px);
-            left: 58%;
-            top: 18%;
-            z-index: 6;
-            opacity: 0.65;
-        }
-
-        /* glass wordmark behind logo */
-        .word {
+        .copy {
             position: absolute;
             left: 50%;
-            top: 46%;
-            transform: translate(-50%, -50%);
-            z-index: 5;
+            bottom: 12%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 3;
+            width: min(90vw, 28rem);
+            will-change: opacity, transform;
+        }
+
+        .copy h1 {
             font-family: 'LED Light', sans-serif;
-            font-size: clamp(4.5rem, 16vw, 11rem);
-            letter-spacing: 0.18em;
-            margin-right: -0.18em;
-            color: transparent;
-            background: linear-gradient(180deg,
-                rgba(255, 255, 255, 0.55) 0%,
-                rgba(255, 255, 255, 0.12) 45%,
-                rgba(90, 125, 148, 0.25) 100%);
-            -webkit-background-clip: text;
-            background-clip: text;
-            text-shadow: 0 2px 0 rgba(255, 255, 255, 0.25);
-            opacity: 0.55;
-            white-space: nowrap;
-            pointer-events: none;
-            mix-blend-mode: soft-light;
+            font-size: clamp(2rem, 6vw, 3.5rem);
+            letter-spacing: 0.22em;
+            margin-right: -0.22em;
+            margin-bottom: 0.75rem;
         }
 
-        /* soft bubble accents */
-        .bubble {
+        .copy p {
+            font-size: 0.65rem;
+            letter-spacing: 0.28em;
+            color: rgba(8, 8, 8, 0.45);
+        }
+
+        /* after fullscreen — content on the revealed dark field */
+        .after {
             position: absolute;
-            border-radius: 50%;
-            background:
-                radial-gradient(circle at 30% 28%, rgba(255, 255, 255, 0.7), transparent 40%),
-                radial-gradient(circle at 70% 70%, rgba(122, 28, 36, 0.12), transparent 50%),
-                radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
-            border: 1px solid rgba(255, 255, 255, 0.35);
-            box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.25);
-            pointer-events: none;
-            z-index: 25;
-        }
-
-        .bubble-1 { width: 70px; height: 70px; left: 30%; top: 22%; }
-        .bubble-2 { width: 38px; height: 38px; left: 66%; top: 58%; }
-        .bubble-3 { width: 24px; height: 24px; left: 42%; top: 70%; }
-
-        @keyframes bob {
-            0%, 100% { transform: translateY(0) rotate(-1deg); }
-            50% { transform: translateY(-14px) rotate(1.5deg); }
-        }
-
-        @keyframes floaty {
-            0%, 100% { transform: translate3d(-50%, -50%, 0) translateY(0) rotate(var(--r, 0deg)); }
-            50% { transform: translate3d(-50%, -50%, 0) translateY(var(--amp, -10px)) rotate(calc(var(--r, 0deg) + 2deg)); }
-        }
-
-        .cutout-a { --r: -8deg; --amp: -12px; animation: floaty 6.5s ease-in-out infinite; }
-        .cutout-b { --r: 12deg; --amp: -16px; animation: floaty 7.2s ease-in-out infinite 0.4s; }
-        .cutout-c { --r: -14deg; --amp: -10px; animation: floaty 5.8s ease-in-out infinite 0.8s; }
-        .sil-a { --r: 6deg; --amp: -8px; animation: floaty 8s ease-in-out infinite 0.2s; }
-        .sil-b { --r: -10deg; --amp: -14px; animation: floaty 7.5s ease-in-out infinite 1s; }
-        .sil-c { --r: 18deg; --amp: -9px; animation: floaty 6.2s ease-in-out infinite 0.5s; }
-        .sil-d { --r: -4deg; --amp: -7px; animation: floaty 9s ease-in-out infinite 1.2s; }
-
-        /* ——— UI ——— */
-        .ui {
-            position: fixed;
             inset: 0;
-            z-index: 40;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            color: #f2ece2;
+            z-index: 4;
+            opacity: 0;
             pointer-events: none;
+            will-change: opacity;
         }
 
-        .ui * { pointer-events: auto; }
-
-        .top {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 1.1rem 1.4rem;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 0.55rem;
-            text-decoration: none;
-            color: var(--ink);
-        }
-
-        .brand img {
-            width: 28px;
-            height: 28px;
-            object-fit: contain;
-            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.15));
-        }
-
-        .brand span {
+        .after h2 {
             font-family: 'LED Light', sans-serif;
-            font-size: 1rem;
-            letter-spacing: 0.2em;
+            font-size: clamp(1.6rem, 5vw, 3rem);
+            letter-spacing: 0.18em;
+            margin-bottom: 1rem;
         }
 
-        .top-right {
-            display: flex;
-            align-items: center;
-            gap: 0.85rem;
-        }
-
-        .notify {
-            display: inline-flex;
-            align-items: center;
-            gap: 0.4rem;
-            padding: 0.65rem 1rem;
-            background: rgba(255, 255, 255, 0.92);
-            color: var(--ink);
-            border-radius: 999px;
-            text-decoration: none;
-            font-size: 0.68rem;
-            letter-spacing: 0.08em;
-            box-shadow: 0 8px 24px rgba(20, 30, 50, 0.12);
-            backdrop-filter: blur(8px);
-            transition: transform 0.2s ease;
-        }
-
-        .notify:hover { transform: scale(1.03); }
-
-        .notify .sep { opacity: 0.35; }
-
-        .menu {
-            background: none;
-            border: none;
-            font: inherit;
+        .after p {
             font-size: 0.7rem;
-            letter-spacing: 0.12em;
-            color: var(--ink);
-            cursor: pointer;
-        }
-
-        .tag {
-            position: absolute;
-            top: 5.2rem;
-            right: 1.4rem;
-            background: var(--ivory);
-            color: var(--ink);
-            font-family: 'LED Light', sans-serif;
-            font-size: 1.1rem;
-            letter-spacing: 0.12em;
-            padding: 0.55rem 0.9rem;
-            transform: rotate(4deg);
-            box-shadow: 0 10px 30px rgba(20, 30, 50, 0.15);
+            letter-spacing: 0.25em;
+            color: rgba(242, 236, 226, 0.5);
         }
 
         .hint {
             position: absolute;
-            bottom: 1.6rem;
+            bottom: 1.5rem;
             left: 50%;
             transform: translateX(-50%);
-            font-size: 0.58rem;
-            letter-spacing: 0.28em;
-            color: rgba(12, 12, 12, 0.4);
-            pointer-events: none;
-        }
-
-        @media (max-width: 700px) {
-            .word { opacity: 0.35; letter-spacing: 0.1em; }
-            .tag { display: none; }
-            .cutout-a { left: 12%; top: 68%; }
-            .sil-a { left: 16%; top: 24%; }
-            .notify { font-size: 0.6rem; padding: 0.55rem 0.8rem; }
+            z-index: 5;
+            font-size: 0.55rem;
+            letter-spacing: 0.3em;
+            color: rgba(8, 8, 8, 0.35);
         }
     </style>
 </head>
 
 <body>
-    <div class="draft">DRAFT · NOT DEPLOYED</div>
+    <div class="draft">CUTOUT → FULLSCREEN</div>
 
-    <div class="world" id="world">
-        <!-- sky clouds -->
-        <div class="cloud far" style="width:420px;height:220px;left:-5%;top:8%;" data-depth="0.05"></div>
-        <div class="cloud far" style="width:520px;height:260px;right:-8%;top:18%;" data-depth="0.07"></div>
-        <div class="cloud soft" style="width:380px;height:200px;left:10%;top:55%;" data-depth="0.12"></div>
-        <div class="cloud soft" style="width:460px;height:240px;left:55%;top:62%;" data-depth="0.14"></div>
-        <div class="cloud" style="width:280px;height:150px;left:25%;top:30%;" data-depth="0.2"></div>
-        <div class="cloud" style="width:320px;height:170px;left:60%;top:22%;" data-depth="0.22"></div>
-        <div class="cloud" style="width:360px;height:190px;left:5%;top:70%;" data-depth="0.28"></div>
-        <div class="cloud" style="width:400px;height:210px;left:50%;top:78%;" data-depth="0.3"></div>
-        <div class="cloud soft" style="width:300px;height:160px;left:75%;top:48%;" data-depth="0.18"></div>
+    <div class="scroll-track" id="track">
+        <div class="stage">
+            <div class="reveal" id="reveal"></div>
 
-        <div class="stage" id="stage">
-            <div class="word" data-depth="0.15">iDream</div>
-
-            <!-- ivory silhouette cutouts -->
-            <div class="float sil-a" data-depth="0.25">
-                <img src="logo-ivory.png" alt="">
-            </div>
-            <div class="float sil-b" data-depth="0.32">
-                <img src="logo-ivory.png" alt="">
-            </div>
-            <div class="float sil-c" data-depth="0.4">
-                <img src="logo-silhouette.png" alt="">
-            </div>
-            <div class="float sil-d" data-depth="0.35">
-                <img src="logo-silhouette.png" alt="">
-            </div>
-
-            <!-- embroidered logo cutouts -->
-            <div class="float cutout-a" data-depth="0.55">
-                <img src="logo-clean.png" alt="">
-            </div>
-            <div class="float cutout-b" data-depth="0.6">
-                <img src="logo-clean.png" alt="">
-            </div>
-            <div class="float cutout-c" data-depth="0.7">
-                <img src="logo-clean.png" alt="">
-            </div>
-
-            <!-- hero product = logo -->
-            <div class="float hero-logo" data-depth="0.85">
+            <div class="logo-in-cutout" id="logo">
                 <img src="logo-clean.png" alt="iDream">
             </div>
 
-            <div class="bubble bubble-1" data-depth="0.9"></div>
-            <div class="bubble bubble-2" data-depth="0.75"></div>
-            <div class="bubble bubble-3" data-depth="0.95"></div>
-        </div>
-    </div>
-
-    <div class="ui">
-        <div class="top">
-            <a class="brand" href="#">
-                <img src="logo-clean.png" alt="">
-                <span>iDream</span>
-            </a>
-            <div class="top-right">
-                <a class="notify" href="#">
-                    <span>Coming soon</span>
-                    <span class="sep">·</span>
-                    <span>Notify me</span>
-                </a>
-                <button class="menu" type="button">Menu</button>
+            <div class="copy" id="copy">
+                <h1>iDream</h1>
+                <p>SCROLL TO OPEN</p>
             </div>
+
+            <div class="after" id="after">
+                <div>
+                    <h2>WOVEN IN KASHMIR</h2>
+                    <p>GARMENTS · DECOR · FURNITURE</p>
+                </div>
+            </div>
+
+            <p class="hint" id="hint">SCROLL</p>
         </div>
-        <div class="tag">KASHMIR</div>
-        <p class="hint">MOVE · SCROLL</p>
     </div>
 
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js"></script>
     <script>
-        const world = document.getElementById('world');
-        const stage = document.getElementById('stage');
-        const layers = [...document.querySelectorAll('[data-depth]')];
+        gsap.registerPlugin(ScrollTrigger);
 
-        let mx = 0, my = 0, tx = 0, ty = 0, scrollY = 0, tScroll = 0;
+        const lenis = new Lenis({ lerp: 0.08, smoothWheel: true });
+        lenis.on('scroll', ScrollTrigger.update);
+        gsap.ticker.add((t) => lenis.raf(t * 1000));
+        gsap.ticker.lagSmoothing(0);
 
-        window.addEventListener('pointermove', (e) => {
-            mx = (e.clientX / window.innerWidth - 0.5) * 2;
-            my = (e.clientY / window.innerHeight - 0.5) * 2;
+        const reveal = document.getElementById('reveal');
+        const logo = document.getElementById('logo');
+        const copy = document.getElementById('copy');
+        const after = document.getElementById('after');
+        const hint = document.getElementById('hint');
+
+        // start: silhouette-sized hole · end: big enough that edges leave the viewport = fullscreen
+        const startSize = () => Math.min(window.innerWidth, window.innerHeight) * 0.42;
+        const endSize = () => Math.max(window.innerWidth, window.innerHeight) * 3.2;
+
+        ScrollTrigger.create({
+            trigger: '#track',
+            start: 'top top',
+            end: 'bottom bottom',
+            scrub: 0.45,
+            onUpdate: (self) => {
+                const p = self.progress;
+
+                // ease the expansion so it feels physical
+                const e = gsap.parseEase('power2.inOut')(p);
+                const size = gsap.utils.interpolate(startSize(), endSize(), e);
+                reveal.style.setProperty('--cut', size + 'px');
+
+                // embroidered logo sits in the cutout, then dissolves as silhouette opens
+                const logoFade = gsap.utils.clamp(0, 1, 1 - p * 1.6);
+                logo.style.opacity = logoFade;
+                logo.style.transform = `translate(-50%, -50%) scale(${1 + p * 0.35})`;
+
+                // ivory-page copy fades early
+                const copyFade = gsap.utils.clamp(0, 1, 1 - p * 2.2);
+                copy.style.opacity = copyFade;
+                copy.style.transform = `translateX(-50%) translateY(${p * -40}px)`;
+                hint.style.opacity = gsap.utils.clamp(0, 1, 1 - p * 3);
+
+                // once mostly open, show the fullscreen content
+                const afterIn = gsap.utils.clamp(0, 1, (p - 0.55) / 0.35);
+                after.style.opacity = afterIn;
+            }
         });
 
-        window.addEventListener('wheel', (e) => {
-            tScroll = Math.max(0, Math.min(1, tScroll + e.deltaY * 0.0008));
-        }, { passive: true });
-
-        // touch scroll
-        let touchY = null;
-        window.addEventListener('touchstart', (e) => { touchY = e.touches[0].clientY; }, { passive: true });
-        window.addEventListener('touchmove', (e) => {
-            if (touchY == null) return;
-            const dy = touchY - e.touches[0].clientY;
-            tScroll = Math.max(0, Math.min(1, tScroll + dy * 0.002));
-            touchY = e.touches[0].clientY;
-        }, { passive: true });
-
-        function frame() {
-            tx += (mx - tx) * 0.06;
-            ty += (my - ty) * 0.06;
-            scrollY += (tScroll - scrollY) * 0.08;
-
-            // whole stage drifts with mouse + scroll
-            stage.style.transform =
-                `translate3d(${tx * -18}px, ${ty * -12 + scrollY * -80}px, 0)`;
-
-            layers.forEach((el) => {
-                const d = parseFloat(el.dataset.depth);
-                const x = tx * -40 * d;
-                const y = ty * -28 * d + scrollY * (-120 * d);
-                const s = 1 + scrollY * d * 0.15;
-
-                if (el.classList.contains('cloud')) {
-                    el.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${1 + d * 0.2})`;
-                } else if (el.classList.contains('bubble')) {
-                    el.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-                } else if (el.classList.contains('word')) {
-                    el.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px)) scale(${1 + scrollY * 0.2})`;
-                    el.style.opacity = String(0.55 - scrollY * 0.35);
-                } else if (el.classList.contains('float') && !el.classList.contains('hero-logo')
-                    && !el.classList.contains('cutout-a') && !el.classList.contains('cutout-b')
-                    && !el.classList.contains('cutout-c') && !el.classList.contains('sil-a')
-                    && !el.classList.contains('sil-b') && !el.classList.contains('sil-c')
-                    && !el.classList.contains('sil-d')) {
-                    el.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), 0) scale(${s})`;
-                } else if (el.classList.contains('hero-logo')) {
-                    // parallax offset on top of CSS float animation (applied to img)
-                    el.style.transform = `translate3d(calc(-50% + ${x}px), calc(-50% + ${y}px), 0) scale(${1 + scrollY * 0.08})`;
-                } else if (el.classList.contains('float')) {
-                    // keep CSS float animation; add parallax via translate on a wrapper offset
-                    // we bake parallax into --px/--py custom props used... simpler: append to transform
-                    const base = getComputedStyle(el).getPropertyValue('--r') || '0deg';
-                    // don't fight the floaty keyframes — nudge with left/top instead
-                    el.style.marginLeft = `${x}px`;
-                    el.style.marginTop = `${y}px`;
-                }
-            });
-
-            requestAnimationFrame(frame);
-        }
-        requestAnimationFrame(frame);
+        window.addEventListener('resize', () => ScrollTrigger.refresh());
     </script>
 </body>
 
