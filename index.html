@@ -1,221 +1,176 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bg="black">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>iDream - Coming Soon</title>
-    <link rel="icon" type="image/png" href="idream_logo.png">
+    <title>iDream</title>
+    <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js"></script>
     <style>
+        :root {
+            --ink: #080808;
+            --ivory: #f2ece2;
+            --stage: var(--ink);
+            --fg: var(--ivory);
+        }
+
+        html[data-bg="white"] {
+            --stage: var(--ivory);
+            --fg: var(--ink);
+        }
+
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
         }
 
-        @font-face {
-            font-family: 'Floral Capitals';
-            src: url('FloralCapitals.ttf') format('truetype');
-            font-weight: normal;
-            font-style: normal;
-        }
-
-        @font-face {
-            font-family: 'Flower';
-            src: url('FLOWER.ttf') format('truetype');
-            font-weight: normal;
-            font-style: normal;
-        }
-
-        @font-face {
-            font-family: 'Varius';
-            src: url('Varius Multiplex Personal Edition.ttf') format('truetype');
-            font-weight: normal;
-            font-style: normal;
-        }
-
-        @font-face {
-            font-family: 'LED Light';
-            src: url('LEDLIGHT.otf') format('opentype');
-            font-weight: normal;
-            font-style: normal;
-        }
-
-        @font-face {
-            font-family: 'Blue Screen';
-            src: url('Blue Screen Personal Use.ttf') format('truetype');
-            font-weight: normal;
-            font-style: normal;
+        html {
+            background: var(--stage);
+            color: var(--fg);
+            overflow-y: scroll;
         }
 
         body {
-            font-family: 'Floral Capitals', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--stage);
             overflow-x: hidden;
-            height: 100vh;
-            position: relative;
-            background: #ffffff;
         }
 
-        #particles {
+        ::selection {
+            background: var(--fg);
+            color: var(--stage);
+        }
+
+        .bg-toggle {
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 1;
-            pointer-events: none;
+            top: 1rem;
+            right: 1rem;
+            z-index: 20;
+            display: flex;
+            border: 1px solid color-mix(in srgb, var(--fg) 22%, transparent);
+            background: color-mix(in srgb, var(--stage) 88%, transparent);
+            backdrop-filter: blur(8px);
         }
 
-        .content {
-            position: relative;
-            z-index: 10;
+        .bg-toggle button {
+            appearance: none;
+            border: 0;
+            background: transparent;
+            color: color-mix(in srgb, var(--fg) 55%, transparent);
+            font: 500 0.7rem/1 system-ui, sans-serif;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 0.55rem 0.7rem;
+            cursor: pointer;
+        }
+
+        .bg-toggle button[aria-pressed="true"] {
+            color: var(--fg);
+            background: color-mix(in srgb, var(--fg) 10%, transparent);
+        }
+
+        .stack {
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
+        }
+
+        .stage {
+            height: 100dvh;
             height: 100vh;
-            padding: 20px;
+            display: grid;
+            place-items: center;
+            background: var(--stage);
         }
 
-        .logo-container {
-            margin-bottom: 10px;
-        }
-
-        .logo-wrapper {
-            width: 200px;
-            height: 200px;
-            position: relative;
-            overflow: hidden;
-        }
-
-        .logo-wrapper img {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            display: block;
+        model-viewer {
+            width: min(42vmin, 280px);
+            height: min(42vmin, 280px);
             background: transparent;
-            border: none;
-            outline: none;
+            --progress-bar-color: transparent;
+            --progress-bar-height: 0px;
+            cursor: grab;
         }
 
-        .title {
-            font-family: 'LED Light', sans-serif;
-            font-size: 4rem;
-            font-weight: normal;
-            color: #000000;
-            margin-bottom: 20px;
-            letter-spacing: 8px;
-        }
-
-        .coming-soon {
-            font-family: 'Blue Screen', sans-serif;
-            font-size: 1.8rem;
-            color: #000000;
-            font-weight: normal;
-            letter-spacing: 4px;
-        }
-
-        /* Mobile responsiveness */
-        @media (max-width: 768px) {
-            .title {
-                font-size: 2.5rem;
-                letter-spacing: 4px;
-            }
-
-            .coming-soon {
-                font-size: 1.2rem;
-                letter-spacing: 2px;
-            }
-
-            .logo-wrapper {
-                width: 150px;
-                height: 150px;
-            }
+        model-viewer:active {
+            cursor: grabbing;
         }
     </style>
 </head>
 
 <body>
-    <canvas id="particles"></canvas>
-
-    <div class="content">
-        <div class="logo-container">
-            <div class="logo-wrapper">
-                <img src="idream_logo.png" alt="iDream Logo">
-            </div>
-        </div>
-        <h1 class="title">iDream</h1>
-        <p class="coming-soon">COMING SOON</p>
+    <div class="bg-toggle" role="group" aria-label="Background">
+        <button type="button" data-bg="black" aria-pressed="true">Black</button>
+        <button type="button" data-bg="white" aria-pressed="false">White</button>
     </div>
 
+    <div class="stack" id="stack"></div>
+
     <script>
-        // Particle system
-        const canvas = document.getElementById('particles');
-        const ctx = canvas.getContext('2d');
+        const models = [
+            "coin_gold.glb",
+            "flower_gold_smooth.glb"
+        ];
 
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        }
-        resizeCanvas();
-        window.addEventListener('resize', resizeCanvas);
+        // Tip face onto the X axis, yaw to match idream_logo.png, look along +X.
+        // Larger orbit radius = smaller on screen.
+        const orientation = "-90deg 90deg 0deg";
+        const cameraOrbit = "90deg 90deg 105%";
+        const fieldOfView = "30deg";
 
-        const particles = [];
-        const particleCount = 50;
-        const colors = ['rgba(0, 0, 0, 0.8)', 'rgba(80, 80, 80, 0.6)', 'rgba(150, 150, 150, 0.4)'];
+        const stack = document.getElementById("stack");
+        const root = document.documentElement;
 
-        class Particle {
-            constructor() {
-                this.reset();
-                this.y = Math.random() * canvas.height;
-            }
-
-            reset() {
-                this.x = Math.random() * canvas.width;
-                this.y = -10;
-                this.size = Math.random() * 1.5 + 0.5;
-                this.speedY = Math.random() * 0.3 + 0.1;
-                this.speedX = (Math.random() - 0.5) * 0.15;
-                this.color = colors[Math.floor(Math.random() * colors.length)];
-                this.opacity = Math.random() * 0.5 + 0.3;
-            }
-
-            update() {
-                this.y += this.speedY;
-                this.x += this.speedX;
-
-                if (this.y > canvas.height + 10 || this.x > canvas.width + 10 || this.x < -10) {
-                    this.reset();
-                    this.y = -10;
-                }
-            }
-
-            draw() {
-                ctx.save();
-                ctx.globalAlpha = this.opacity;
-
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-                ctx.fillStyle = this.color;
-                ctx.fill();
-
-                ctx.restore();
-            }
-        }
-
-        for (let i = 0; i < particleCount; i++) {
-            particles.push(new Particle());
-        }
-
-        function animate() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            particles.forEach(particle => {
-                particle.update();
-                particle.draw();
+        document.querySelectorAll(".bg-toggle button").forEach((button) => {
+            button.addEventListener("click", () => {
+                const mode = button.dataset.bg;
+                root.dataset.bg = mode;
+                document.querySelectorAll(".bg-toggle button").forEach((b) => {
+                    b.setAttribute("aria-pressed", String(b === button));
+                });
             });
-            requestAnimationFrame(animate);
+        });
+
+        if (location.protocol === "file:") {
+            document.body.replaceChildren();
+            document.body.style.cssText =
+                "min-height:100dvh;display:grid;place-items:center;padding:2rem;font:500 0.95rem/1.4 system-ui,sans-serif;background:#080808;color:#f2ece2;text-align:center";
+            document.body.textContent = "Open http://127.0.0.1:8080/";
+        } else {
+            for (const src of models) {
+                const stage = document.createElement("section");
+                stage.className = "stage";
+
+                const viewer = document.createElement("model-viewer");
+                viewer.src = encodeURI(src);
+                viewer.alt = "";
+                viewer.setAttribute("camera-controls", "");
+                viewer.setAttribute("disable-zoom", "");
+                viewer.setAttribute("touch-action", "none");
+                viewer.setAttribute("interaction-prompt", "none");
+                viewer.setAttribute("shadow-intensity", "0.35");
+                viewer.setAttribute("exposure", "1");
+                viewer.setAttribute("environment-image", "neutral");
+                viewer.setAttribute("orientation", orientation);
+                viewer.setAttribute("camera-orbit", cameraOrbit);
+                viewer.setAttribute("field-of-view", fieldOfView);
+                viewer.setAttribute("min-camera-orbit", "-Infinity 0deg auto");
+                viewer.setAttribute("max-camera-orbit", "Infinity 180deg auto");
+                viewer.setAttribute("interpolation-decay", "90");
+                viewer.setAttribute("loading", "lazy");
+
+                viewer.addEventListener("load", () => {
+                    viewer.orientation = orientation;
+                    viewer.cameraOrbit = cameraOrbit;
+                    viewer.fieldOfView = fieldOfView;
+                    if (typeof viewer.jumpCameraToGoal === "function") {
+                        viewer.jumpCameraToGoal();
+                    }
+                });
+
+                stage.appendChild(viewer);
+                stack.appendChild(stage);
+            }
         }
-        animate();
     </script>
 </body>
 
